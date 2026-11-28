@@ -1,8 +1,9 @@
 /*
- * takcli: decode a .tak file to WAV using the standalone TAK decoder.
- * usage: takcli [-c] input.tak output.wav
- *   -c   verify header/frame CRC24
- */
+Copyright 2026, liilliil <haiku@liilliil.net>
+All rights reserved. Distributed under the terms of the LGPL license.
+takcli: decode a .tak file to WAV using the standalone TAK decoder.
+usage: takcli [-c] input.tak output.wav
+ -c   verify header/frame CRC24*/
 #include "takdec.h"
 #include <stdio.h>
 #include <stdlib.h>

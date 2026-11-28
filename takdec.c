@@ -1,12 +1,14 @@
 /*
- * Standalone TAK (Tom's lossless Audio Kompressor) decoder, portable C.
- * Based on FFmpeg libavcodec (tak.c, takdec.c, takdsp.c) by Paul B Mahol.
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Lesser General Public
- * License as published by the Free Software Foundation; either
- * version 2.1 of the License, or (at your option) any later version.
- */
+Copyright 2026, liilliil <haiku@liilliil.net>
+All rights reserved. Distributed under the terms of the LGPL license
+
+Standalone TAK (Tom's lossless Audio Kompressor) decoder, portable C.
+Based on FFmpeg libavcodec (tak.c, takdec.c, takdsp.c) by Paul B Mahol
+
+This library is free software; you can redistribute it and/or
+modify it under the terms of the GNU Lesser General Public
+License as published by the Free Software Foundation; either
+version 2.1 of the License, or (at your option) any later version*/
 #include "takdec.h"
 #include <stdlib.h>
 #include <string.h>
@@ -63,12 +65,12 @@ static uint32_t gb_get(GB *g, int n) {
         for (size_t k = 0; k < 8 && i + k < nbytes; k++) v |= (uint64_t)g->buf[i + k] << (8 * k);
     }
     v >>= (g->pos & 7);
-    g->pos += n;
+    g->pos+= n;
     return (uint32_t)(v & ((1ULL << n) - 1));      /* n <= 32 */
 }
 
 static uint32_t gb_get1(GB *g) { return gb_get(g, 1); }
-static void gb_skip(GB *g, int n) { g->pos += n; }
+static void gb_skip(GB *g, int n) { g->pos+= n; }
 static void gb_align(GB *g) { g->pos = (g->pos + 7) & ~(int64_t)7; }
 static int64_t gb_left(const GB *g) { return g->size_bits - g->pos; }
 
@@ -88,7 +90,7 @@ static int32_t gb_sget(GB *g, int n) {
 
 static int gb_unary(GB *g, int stop, int len) {
     int i;
-    for (i = 0; i < len && (int)gb_get1(g) != stop; i++);
+    for (i= 0; i< len && (int)gb_get1(g) != stop; i++);
     return i;
 }
 
@@ -105,7 +107,7 @@ int tak_check_crc(const uint8_t *buf, size_t size) {
     size_t i;
     if (size < 4) return TAK_ERR_INVALID;
     size -= 3;
-    for (i = 0; i < size; i++) {
+    for (i= 0; i < size; i++) {
         r ^= (uint32_t)buf[i] << 16;
         r = ((r << 4) & 0xFFFFFF) ^ crc24_nib[r >> 20];
         r = ((r << 4) & 0xFFFFFF) ^ crc24_nib[r >> 20];
@@ -148,7 +150,7 @@ static int parse_streaminfo(TAKStreamInfo *s, GB *gb) {
     if (gb_get1(gb)) {
         gb_skip(gb, FORMAT_VALID_BITS);
         if (gb_get1(gb)) {
-            for (i = 0; i < s->channels; i++) {
+            for (i= 0; i < s->channels; i++) {
                 int v = (int)gb_get(gb, FORMAT_CH_LAYOUT_BITS);
                 if (v >= 1 && v <= 18) mask |= 1u << (v - 1);   /* TAK ids map 1:1 to WAV speaker bits */
             }
@@ -195,7 +197,7 @@ static int decode_frame_header(GB *gb, TAKStreamInfo *ti) {
 
 long tak_find_frame_header(const uint8_t *buf, size_t size) {
     size_t i;
-    for (i = 0; i + TAK_MIN_FRAME_HEADER_BYTES <= size; i++) {
+    for (i= 0; i + TAK_MIN_FRAME_HEADER_BYTES <= size; i++) {
         GB gb;
         TAKStreamInfo ti;
         if (buf[i] != 0xFF || buf[i + 1] != 0xA0) continue;
@@ -210,15 +212,15 @@ long tak_find_frame_header(const uint8_t *buf, size_t size) {
 /* DSP (takdsp.c, C versions only) */
 
 static void decorrelate_ls(const int32_t *p1, int32_t *p2, int length) {
-    for (int i = 0; i < length; i++) { uint32_t a = (uint32_t)p1[i], b = (uint32_t)p2[i]; p2[i] = (int32_t)(a + b); }
+    for (int i= 0; i < length; i++) { uint32_t a = (uint32_t)p1[i], b = (uint32_t)p2[i]; p2[i] = (int32_t)(a + b); }
 }
 
 static void decorrelate_sr(int32_t *p1, const int32_t *p2, int length) {
-    for (int i = 0; i < length; i++) { uint32_t a = (uint32_t)p1[i], b = (uint32_t)p2[i]; p1[i] = (int32_t)(b - a); }
+    for (int i= 0; i < length; i++) { uint32_t a = (uint32_t)p1[i], b = (uint32_t)p2[i]; p1[i] = (int32_t)(b - a); }
 }
 
 static void decorrelate_sm(int32_t *p1, int32_t *p2, int length) {
-    for (int i = 0; i < length; i++) {
+    for (int i= 0; i < length; i++) {
         uint32_t a = (uint32_t)p1[i];
         int32_t b = p2[i];
         a -= (uint32_t)(b >> 1);
@@ -228,7 +230,7 @@ static void decorrelate_sm(int32_t *p1, int32_t *p2, int length) {
 }
 
 static void decorrelate_sf(int32_t *p1, const int32_t *p2, int length, int dshift, int dfactor) {
-    for (int i = 0; i < length; i++) {
+    for (int i= 0; i < length; i++) {
         uint32_t a = (uint32_t)p1[i];
         int32_t b = p2[i];
         b = (int32_t)((unsigned)((int)(dfactor * (unsigned)(b >> dshift) + 128) >> 8) << dshift);
@@ -238,7 +240,7 @@ static void decorrelate_sf(int32_t *p1, const int32_t *p2, int length, int dshif
 
 static int32_t scalarproduct_int16(const int16_t *v1, const int16_t *v2, int order) {
     unsigned res = 0;
-    while (order--) res += (unsigned)(*v1++ * *v2++);
+    while (order--) res+= (unsigned)(*v1++ * *v2++);
     return (int32_t)res;
 }
 
@@ -322,29 +324,29 @@ static void decode_lpc(int32_t *coeffs, int mode, int length) {
 
     if (mode == 1) {
         unsigned a1 = (unsigned)*coeffs++;
-        for (i = 0; i < ((length - 1) >> 1); i++) {
-            *coeffs += a1;
-            coeffs[1] += (unsigned)*coeffs;
+        for (i= 0; i < ((length - 1) >> 1); i++) {
+            *coeffs+= a1;
+            coeffs[1]+= (unsigned)*coeffs;
             a1 = (unsigned)coeffs[1];
-            coeffs += 2;
+            coeffs+= 2;
         }
-        if ((length - 1) & 1) *coeffs += a1;
+        if ((length - 1) & 1) *coeffs+= a1;
     } else if (mode == 2) {
         unsigned a1 = (unsigned)coeffs[1];
         unsigned a2 = a1 + (unsigned)*coeffs;
         coeffs[1] = (int32_t)a2;
         if (length > 2) {
-            coeffs += 2;
-            for (i = 0; i < ((length - 2) >> 1); i++) {
+            coeffs+= 2;
+            for (i= 0; i < ((length - 2) >> 1); i++) {
                 unsigned a3 = (unsigned)*coeffs + a1;
                 unsigned a4 = a3 + a2;
                 *coeffs = (int32_t)a4;
                 a1 = (unsigned)coeffs[1] + a3;
                 a2 = a1 + a4;
                 coeffs[1] = (int32_t)a2;
-                coeffs += 2;
+                coeffs+= 2;
             }
-            if (length & 1) *coeffs += a1 + a2;
+            if (length & 1) *coeffs+= a1 + a2;
         }
     } else if (mode == 3) {
         unsigned a1 = (unsigned)coeffs[1];
@@ -355,11 +357,11 @@ static void decode_lpc(int32_t *coeffs, int mode, int length) {
             unsigned a4 = a3 + a1;
             unsigned a5 = a4 + a2;
             coeffs[2] = (int32_t)a5;
-            coeffs += 3;
-            for (i = 0; i < length - 3; i++) {
-                a3 += (unsigned)*coeffs;
-                a4 += a3;
-                a5 += a4;
+            coeffs+= 3;
+            for (i= 0; i < length - 3; i++) {
+                a3+= (unsigned)*coeffs;
+                a4+= a3;
+                a5+= a4;
                 *coeffs = (int32_t)a5;
                 coeffs++;
             }
@@ -376,7 +378,7 @@ static int decode_segment(TAKDecoder *s, int mode, int32_t *decoded, int len) {
     if (mode < 0 || mode > (int)ARRAY_ELEMS(xcodes)) return TAK_ERR_INVALID;
     code = xcodes[mode - 1];
 
-    for (i = 0; i < len; i++) {
+    for (i= 0; i < len; i++) {
         unsigned x = gb_get(gb, code.init);
         if (x >= (unsigned)code.escape && gb_get1(gb)) {
             x |= 1u << code.init;
@@ -386,14 +388,14 @@ static int decode_segment(TAKDecoder *s, int mode, int32_t *decoded, int len) {
                     int scale_bits = (int)gb_get(gb, 3);
                     if (scale_bits > 0) {
                         if (scale_bits == 7) {
-                            scale_bits += (int)gb_get(gb, 5);
+                            scale_bits+= (int)gb_get(gb, 5);
                             if (scale_bits > 29) return TAK_ERR_INVALID;
                         }
                         scale = gb_get(gb, scale_bits) + 1;
-                        x += (unsigned)code.scale * scale;
+                        x+= (unsigned)code.scale * scale;
                     }
-                    x += (unsigned)code.bias;
-                } else x += (unsigned)code.scale * scale - (unsigned)code.escape;
+                    x+= (unsigned)code.bias;
+                } else x+= (unsigned)code.scale * scale - (unsigned)code.escape;
             } else x -= (unsigned)code.escape;
         }
         decoded[i] = (int32_t)((x >> 1) ^ -(x & 1));
@@ -411,7 +413,7 @@ static int decode_residues(TAKDecoder *s, int32_t *decoded, int length) {
         int wlength = length / s->uval;
         int rval = length - wlength * s->uval;
 
-        if (rval < s->uval / 2) rval += s->uval;
+        if (rval < s->uval / 2) rval+= s->uval;
         else wlength++;
         if (wlength <= 1 || wlength > 128) return TAK_ERR_INVALID;
 
@@ -424,8 +426,8 @@ static int decode_residues(TAKDecoder *s, int32_t *decoded, int length) {
             case 5:
             case 4:
             case 3: {
-                int sign = (int)gb_get1(gb);          /* mode += sign ? (1 - c) : (c - 1) */
-                mode += (-sign ^ (c - 1)) + sign;
+                int sign = (int)gb_get1(gb);          /* mode+= sign ? (1 - c) : (c - 1) */
+                mode+= (-sign ^ (c - 1)) + sign;
                 break;
             }
             case 2: mode++; break;
@@ -434,18 +436,18 @@ static int decode_residues(TAKDecoder *s, int32_t *decoded, int length) {
             s->coding_mode[i] = (int8_t)mode;
         }
 
-        i = 0;
+        i= 0;
         while (i < wlength) {
             int len = 0;
             mode = s->coding_mode[i];
             do {
-                len += i >= wlength - 1 ? rval : s->uval;
+                len+= i >= wlength - 1 ? rval : s->uval;
                 i++;
                 if (i == wlength) break;
             } while (s->coding_mode[i] == mode);
 
             if ((ret = decode_segment(s, mode, decoded, len)) < 0) return ret;
-            decoded += len;
+            decoded+= len;
         }
     } else {
         mode = (int)gb_get(gb, 6);
@@ -469,7 +471,7 @@ static int decode_subframe(TAKDecoder *s, int32_t *decoded, int subframe_size, i
     if (prev_subframe_size > 0 && gb_get1(gb)) {
         if (filter_order > prev_subframe_size) return TAK_ERR_INVALID;
         decoded -= filter_order;
-        subframe_size += filter_order;
+        subframe_size+= filter_order;
         if (filter_order > subframe_size) return TAK_ERR_INVALID;
     } else {
         int lpc_mode;
@@ -509,7 +511,7 @@ static int decode_subframe(TAKDecoder *s, int32_t *decoded, int subframe_size, i
         uint32_t *p2 = (uint32_t *)&tfilter[i - 1];
         for (j = 0; j < (i + 1) / 2; j++) {
             x = (int)(*p1 + (uint32_t)((int32_t)(s->predictors[i] * *p2 + 256) >> 9));
-            *p2 += (uint32_t)((int32_t)(s->predictors[i] * *p1 + 256) >> 9);
+            *p2+= (uint32_t)((int32_t)(s->predictors[i] * *p1 + 256) >> 9);
             *p1++ = (uint32_t)x;
             p2--;
         }
@@ -518,26 +520,26 @@ static int decode_subframe(TAKDecoder *s, int32_t *decoded, int subframe_size, i
 
     x = 1 << (32 - (15 - filter_quant));
     y = 1 << ((15 - filter_quant) - 1);
-    for (i = 0, j = filter_order - 1; i < filter_order / 2; i++, j--) {
+    for (i= 0, j = filter_order - 1; i < filter_order / 2; i++, j--) {
         s->filter[j] = (int16_t)(x - ((tfilter[i] + y) >> (15 - filter_quant)));
         s->filter[i] = (int16_t)(x - ((tfilter[j] + y) >> (15 - filter_quant)));
     }
 
     if ((ret = decode_residues(s, &decoded[filter_order], subframe_size - filter_order)) < 0) return ret;
 
-    for (i = 0; i < filter_order; i++) s->residues[i] = (int16_t)(*decoded++ >> dshift);
+    for (i= 0; i < filter_order; i++) s->residues[i] = (int16_t)(*decoded++ >> dshift);
 
     y = (int)ARRAY_ELEMS(s->residues) - filter_order;
     x = subframe_size - filter_order;
     while (x > 0) {
         int tmp = MIN(y, x);
 
-        for (i = 0; i < tmp; i++) {
+        for (i= 0; i < tmp; i++) {
             int v = 1 << (filter_quant - 1);
 
-            if (filter_order & -16) v += (unsigned)scalarproduct_int16(&s->residues[i], s->filter, filter_order & -16);
-            for (j = filter_order & -16; j < filter_order; j += 4) {
-                v += s->residues[i + j + 3] * (unsigned)s->filter[j + 3] +
+            if (filter_order & -16) v+= (unsigned)scalarproduct_int16(&s->residues[i], s->filter, filter_order & -16);
+            for (j = filter_order & -16; j < filter_order; j+= 4) {
+                v+= s->residues[i + j + 3] * (unsigned)s->filter[j + 3] +
                      s->residues[i + j + 2] * (unsigned)s->filter[j + 2] +
                      s->residues[i + j + 1] * (unsigned)s->filter[j + 1] +
                      s->residues[i + j    ] * (unsigned)s->filter[j    ];
@@ -557,7 +559,7 @@ static int decode_channel(TAKDecoder *s, int chan) {
     GB *gb = &s->gb;
     int32_t *decoded = s->decoded[chan];
     int left = s->nb_samples - 1;
-    int i = 0, ret, prev = 0;
+    int i= 0, ret, prev = 0;
 
     s->sample_shift[chan] = (int8_t)get_bits_esc4(gb);
     if (s->sample_shift[chan] >= s->bps) return TAK_ERR_INVALID;
@@ -570,20 +572,20 @@ static int decode_channel(TAKDecoder *s, int chan) {
         if (gb_left(gb) < (s->nb_subframes - 1) * 6) return TAK_ERR_INVALID;
 
         for (; i < s->nb_subframes - 1; i++) {
-            int v = (int)gb_get(gb, 6);
+            int v= (int)gb_get(gb, 6);
             s->subframe_len[i] = (v - prev) * s->subframe_scale;
             if (s->subframe_len[i] <= 0) return TAK_ERR_INVALID;
             left -= s->subframe_len[i];
-            prev = v;
+            prev= v;
         }
-        if (left <= 0) return TAK_ERR_INVALID;
+        if (left<= 0) return TAK_ERR_INVALID;
     }
     s->subframe_len[i] = left;
 
     prev = 0;
-    for (i = 0; i < s->nb_subframes; i++) {
+    for (i= 0; i < s->nb_subframes; i++) {
         if ((ret = decode_subframe(s, decoded, s->subframe_len[i], prev)) < 0) return ret;
-        decoded += s->subframe_len[i];
+        decoded+= s->subframe_len[i];
         prev = s->subframe_len[i];
     }
     return 0;
@@ -597,7 +599,7 @@ static int decorrelate(TAKDecoder *s, int c1, int c2, int length) {
     int32_t tb;
     int i, dshift, dfactor;
 
-    length += s->dmode < 6;
+    length+= s->dmode < 6;
 
     switch (s->dmode) {
     case 1: decorrelate_ls(p1, p2, length); break;      /* left/side */
@@ -626,7 +628,7 @@ static int decorrelate(TAKDecoder *s, int c1, int c2, int length) {
         dval1 = (int)gb_get1(gb);
         dval2 = (int)gb_get1(gb);
 
-        for (i = 0; i < filter_order; i++) {
+        for (i= 0; i < filter_order; i++) {
             if (!(i & 3)) code_size = 14 - (int)gb_get(gb, 3);
             s->filter[i] = (int16_t)gb_sget(gb, code_size);
         }
@@ -634,25 +636,25 @@ static int decorrelate(TAKDecoder *s, int c1, int c2, int length) {
         order_half = filter_order / 2;
         length2 = length - (filter_order - 1);
 
-        if (dval1) for (i = 0; i < order_half; i++) p1[i] = (int32_t)((uint32_t)p1[i] + (uint32_t)p2[i]);          /* beginning samples */
+        if (dval1) for (i= 0; i < order_half; i++) p1[i] = (int32_t)((uint32_t)p1[i] + (uint32_t)p2[i]);          /* beginning samples */
         if (dval2) for (i = length2 + order_half; i < length; i++) p1[i] = (int32_t)((uint32_t)p1[i] + (uint32_t)p2[i]);  /* ending samples */
 
-        for (i = 0; i < filter_order; i++) s->residues[i] = (int16_t)(*p2++ >> dshift);
+        for (i= 0; i < filter_order; i++) s->residues[i] = (int16_t)(*p2++ >> dshift);
 
-        p1 += order_half;
+        p1+= order_half;
         x = (int)ARRAY_ELEMS(s->residues) - filter_order;
         for (; length2 > 0; length2 -= tmp) {
             tmp = MIN(length2, x);
 
-            for (i = 0; i < tmp - (tmp == length2); i++) s->residues[filter_order + i] = (int16_t)(*p2++ >> dshift);
+            for (i= 0; i < tmp - (tmp == length2); i++) s->residues[filter_order + i] = (int16_t)(*p2++ >> dshift);
 
-            for (i = 0; i < tmp; i++) {
+            for (i= 0; i < tmp; i++) {
                 int v = 1 << 9;
 
                 if (filter_order == 16) {
-                    v += scalarproduct_int16(&s->residues[i], s->filter, filter_order);
+                    v+= scalarproduct_int16(&s->residues[i], s->filter, filter_order);
                 } else {
-                    v += s->residues[i + 7] * s->filter[7] + s->residues[i + 6] * s->filter[6] +
+                    v+= s->residues[i + 7] * s->filter[7] + s->residues[i + 6] * s->filter[6] +
                          s->residues[i + 5] * s->filter[5] + s->residues[i + 4] * s->filter[4] +
                          s->residues[i + 3] * s->filter[3] + s->residues[i + 2] * s->filter[2] +
                          s->residues[i + 1] * s->filter[1] + s->residues[i    ] * s->filter[0];
@@ -723,7 +725,7 @@ int tak_decode_frame(TAKDecoder *s, const uint8_t *buf, size_t size, int flags, 
     if (s->nb_samples < 16) {
         for (chan = 0; chan < channels; chan++) {
             int32_t *decoded = s->decoded[chan];
-            for (i = 0; i < s->nb_samples; i++) decoded[i] = gb_sget(gb, s->bps);
+            for (i= 0; i < s->nb_samples; i++) decoded[i] = gb_sget(gb, s->bps);
         }
     } else {
         if (s->ti.codec == TAK_CODEC_MONO_STEREO) {
@@ -743,7 +745,7 @@ int tak_decode_frame(TAKDecoder *s, const uint8_t *buf, size_t size, int flags, 
                 chan = (int)gb_get(gb, 4) + 1;
                 if (chan > channels) return TAK_ERR_INVALID;
 
-                for (i = 0; i < chan; i++) {
+                for (i= 0; i < chan; i++) {
                     int nbit = (int)gb_get(gb, 4);
 
                     if (nbit >= channels) return TAK_ERR_INVALID;
@@ -765,10 +767,10 @@ int tak_decode_frame(TAKDecoder *s, const uint8_t *buf, size_t size, int flags, 
                 if (ch_mask != (1 << channels) - 1) return TAK_ERR_UNSUPPORTED;   /* channel list not covering all channels */
             } else {
                 chan = channels;
-                for (i = 0; i < chan; i++) { s->mcdparams[i].present = 0; s->mcdparams[i].chan1 = (int8_t)i; }
+                for (i= 0; i < chan; i++) { s->mcdparams[i].present = 0; s->mcdparams[i].chan1 = (int8_t)i; }
             }
 
-            for (i = 0; i < chan; i++) {
+            for (i= 0; i < chan; i++) {
                 if (s->mcdparams[i].present && s->mcdparams[i].index == 1)
                     if ((ret = decode_channel(s, s->mcdparams[i].chan2))) return ret;
 
@@ -786,7 +788,7 @@ int tak_decode_frame(TAKDecoder *s, const uint8_t *buf, size_t size, int flags, 
 
             if (s->lpc_mode[chan]) decode_lpc(decoded, s->lpc_mode[chan], s->nb_samples);
             if (s->sample_shift[chan] > 0)
-                for (i = 0; i < s->nb_samples; i++) decoded[i] = (int32_t)((uint32_t)decoded[i] * (1U << s->sample_shift[chan]));
+                for (i= 0; i < s->nb_samples; i++) decoded[i] = (int32_t)((uint32_t)decoded[i] * (1U << s->sample_shift[chan]));
         }
     }
 
@@ -799,7 +801,7 @@ int tak_decode_frame(TAKDecoder *s, const uint8_t *buf, size_t size, int flags, 
 
     if (out) {
         int pc = 0;
-        for (i = 0; i < 18; i++) pc += (s->ti.ch_mask >> i) & 1;
+        for (i= 0; i < 18; i++) pc+= (s->ti.ch_mask >> i) & 1;
         out->nb_samples = s->nb_samples;
         out->channels = channels;
         out->bps = s->bps;
@@ -816,7 +818,7 @@ size_t tak_pcm_size(const TAKFrame *f) { return (size_t)f->nb_samples * (size_t)
 
 void tak_frame_to_pcm(const TAKFrame *f, uint8_t *out) {
     int i, c;
-    for (i = 0; i < f->nb_samples; i++) {
+    for (i= 0; i < f->nb_samples; i++) {
         for (c = 0; c < f->channels; c++) {
             uint32_t v = (uint32_t)f->planes[c][i];
             if (f->bps == 8) *out++ = (uint8_t)(v + 0x80u);
